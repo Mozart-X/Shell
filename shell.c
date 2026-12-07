@@ -16,14 +16,14 @@ int main()
         if (fgets(shell_input, sizeof(shell_input), stdin) == NULL) // Null | EOF check and getting input into buffer
             break;
 
-        shell_input[strcspn(shell_input, "\n")] = '\0'; // Removing removing "\n" from fgets
+        shell_input[strcspn(shell_input, "\n")] = '\0'; // Removing removing "\n" from fgets input_buffer
 
         if (shell_input[0] == '\0')
             continue;
         if (strcmp(shell_input, "exit") == 0) // Checking keywords
             break;
 
-        else if (strcmp(shell_input, "help") == 0)
+        else if (strcmp(shell_input, "help") == 0) //To display help
         {
             printf("Available commands:\n");
             printf("  ->hello\n");
@@ -55,7 +55,7 @@ int main()
             if (_chdir(path) != 0)
                 perror("cd");
         }
-        else if (strcmp(shell_input, "clear") == 0)
+        else if (strcmp(shell_input, "clear") == 0)  //To clear terminal
             system("cls");
 
         else
