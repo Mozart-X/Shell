@@ -1,7 +1,10 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>        // getenv()
 #include <unistd.h>
+#include <sys/types.h>   // pid_t type
+#include <sys/wait.h>    // waitpid()
 
 int main(void)
 {
@@ -13,6 +16,7 @@ int main(void)
     while (1)
     {
         printf(">> ");
+        fflush(stdout);
 
         if (fgets(shell_input, sizeof(shell_input), stdin) == NULL)
             break;
@@ -22,11 +26,25 @@ int main(void)
         if (shell_input[0] == '\0')
             continue;
 
-        if (strcmp(shell_input, "exit") == 0)
+        // Parse command and arguments
+        char *args[64];
+        int argc = 0;
+
+        char *token = strtok(shell_input, " \t");
+
+        while (token != NULL && argc < 63)
+        {
+            args[argc++] = token;
+            token = strtok(NULL, " \t");
+        }
+
+        args[argc] = NULL;
+
+        if (strcmp(args[0], "exit") == 0)
         {
             break;
         }
-        else if (strcmp(shell_input, "help") == 0)
+        else if (strcmp(args[0], "help") == 0)
         {
             printf("Available commands:\n");
             printf("  -> hello\n");
@@ -34,36 +52,57 @@ int main(void)
             printf("  -> cd <directory>\n");
             printf("  -> clear\n");
             printf("  -> exit\n");
+            printf("  -> External programs: ls, cat, gcc, etc.\n");
         }
-        else if (strcmp(shell_input, "hello") == 0)
+        else if (strcmp(args[0], "hello") == 0)
         {
             printf("Hello Mozart...\n");
         }
-        else if (strcmp(shell_input, "pwd") == 0)
+        else if (strcmp(args[0], "pwd") == 0)
         {
             if (getcwd(shell_buffer, sizeof(shell_buffer)) == NULL)
                 perror("pwd");
             else
                 printf("%s\n", shell_buffer);
         }
-        else if (strcmp(shell_input, "cd") == 0)
+        else if (strcmp(args[0], "cd") == 0)
         {
-            printf("No directory specified\n");
-        }
-        else if (strncmp(shell_input, "cd ", 3) == 0)
-        {
-            char *path = shell_input + 3;
+            char *path = args[1];
 
-            if (chdir(path) != 0)
+            if (path == NULL)
+                path = getenv("HOME");
+
+            if (path == NULL || chdir(path) != 0)
                 perror("cd");
         }
-        else if (strcmp(shell_input, "clear") == 0)
+        else if (strcmp(args[0], "clear") == 0)
         {
             printf("\033[H\033[J");
         }
         else
         {
-            printf("Unknown command...\n");
+            fflush(NULL);
+
+            pid_t pid = fork();
+
+            if (pid < 0)
+            {
+                perror("fork");
+            }
+            else if (pid == 0)
+            {
+                execvp(args[0], args);
+
+                perror("execvp");
+                _exit(127);
+            }
+            else
+            {
+                int status;
+
+                if (waitpid(pid, &status, 0) == -1)
+                    perror("waitpid");
+            }
         }
     }
 
